@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorar · Curtailment ONS — Balanço de Demanda | PEN-2026</title>
+<meta name="description" content="Explorador interativo dos resultados públicos do caso-exemplo PEN-2026: subsistema, variável, série mensal, perfil horário e tabela anual.">
+<meta property="og:title" content="Explorar · Curtailment ONS — PEN-2026">
+<meta property="og:description" content="Explore corte, carga e geração por subsistema, variável e ano no caso-exemplo PEN-2026.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#070708">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23070708'/%3E%3Cpath d='M18 72 L38 72 L38 48 L52 48 L52 30 L66 30 L66 58 L82 58' stroke='%23f5a30b' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=3">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/common.js?v=3"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html?v=3" aria-label="Curtailment ONS — página inicial">
+      <span class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 100 100"><path d="M14 74 L36 74 L36 48 L50 48 L50 28 L64 28 L64 58 L86 58" stroke="#f5a30b" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>Curtailment ONS<small>Balanço de Demanda · PEN-2026</small></span>
+    </a>
+    <nav class="menu" aria-label="Páginas da dashboard">
+      <a href="index.html?v=3">Visão geral</a>
+      <a href="explorar.html?v=3" aria-current="page">Explorar</a>
+      <a href="cenarios.html?v=3">Cenários</a>
+      <a href="metodologia.html?v=3">Metodologia</a>
+    </nav>
+    <a class="github-link" href="https://github.com/fernandojose01/curtailment-ons" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero compact">
+    <span class="eyebrow">Explorar · caso-base PEN-2026</span>
+    <h1>Explore por subsistema, <span class="hl">variável</span> e ano</h1>
+    <p class="lead">Dados pré-processados do caso-base PEN-2026. Troque os filtros e os gráficos, os meses críticos e a tabela acompanham.</p>
+    <div class="aviso"><span class="icone" aria-hidden="true">⚠</span><div><strong>Projeto de estudo.</strong> Caso-exemplo PEN-2026 do simulador do ONS; não é previsão oficial nem base para decisão operacional ou comercial sem revisar premissas e limitações.</div></div>
+  </div>
+
+  <main id="conteudo"><div class="card loading">Carregando dados do caso PEN-2026…</div></main>
+
+  <footer>
+    <div class="foot-grid">
+      <div>
+        <h4>Sobre este projeto</h4>
+        <p>Interface, documentação, agregação e cenários de sensibilidade por <strong style="color:var(--text)">Fernando José</strong>, estudante de Engenharia Elétrica na UFRN e analista de gestão de energia no mercado livre, em Natal/RN. Projeto de estudo pessoal, sem vínculo com o ONS.</p>
+      </div>
+      <div>
+        <h4>Créditos</h4>
+        <ul>
+          <li>Motor e caso-exemplo: <a href="https://github.com/ONSBR/dash_curtailment" target="_blank" rel="noopener">ONSBR/dash_curtailment</a> (Apache License 2.0)</li>
+          <li>Execução local do exemplo PEN-2026 em 06/12/2026</li>
+          <li>Código e docs próprios sob licença MIT</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Páginas e links</h4>
+        <ul>
+          <li><a href="index.html?v=3">Visão geral</a> · <a href="cenarios.html?v=3">Cenários</a> · <a href="metodologia.html?v=3">Metodologia</a></li>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons" target="_blank" rel="noopener">Repositório no GitHub</a></li>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons/blob/main/data/interface-data.json" target="_blank" rel="noopener">Dados pré-processados</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot-note">MWmed mensal = soma(probabilidade do cenário × probabilidade do perfil de carga × valor) / 24 por mês. O valor anual é a média dos meses do ano; 2026 é parcial (maio a dezembro).</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const {SUBS, VARIAVEIS, ANOS, MESES, MESES_CURTOS, CORES, fmt0, buscarJSON, erroDados, desenhar, opcoesGrafico} = window.Curtailment;
+const estado = {sub: "Nordeste", variavel: "CORTE TOTAL", anoMensal: "Todos", anoPerfil: 2027};
+let D = null;
+
+const anual = (sub, ano, variavel) => {
+  const linha = D.anual.find(r => r.subsistema === sub && r.ano === ano && r.variavel === variavel);
+  return linha ? linha.mwmed : 0;
+};
+const mensalSerie = (sub, variavel, ano) => D.mensal
+  .filter(r => r.subsistema === sub && r.variavel === variavel && (ano === "Todos" || r.ano === ano))
+  .sort((a, b) => a.ano - b.ano || a.mes - b.mes);
+const horarioSerie = (sub, variavel, ano) => D.horario
+  .filter(r => r.subsistema === sub && r.variavel === variavel && r.ano === ano)
+  .sort((a, b) => a.hora - b.hora);
+
+function atualizarExplorar() {
+  const cor = estado.variavel.startsWith("CORTE") ? CORES.amber : CORES.blue;
+  const mensal = mensalSerie(estado.sub, estado.variavel, estado.anoMensal);
+  const horario = horarioSerie(estado.sub, estado.variavel, estado.anoPerfil);
+
+  document.getElementById("titulo-mensal").textContent = `${estado.variavel} — ${estado.sub}`;
+  document.getElementById("titulo-horario").textContent = `Perfil horário — ${estado.sub} · ${estado.anoPerfil}`;
+  document.getElementById("titulo-top").textContent = `Meses com maior ${estado.variavel.toLowerCase()} — ${estado.sub}`;
+
+  desenhar("ch-explorar-mensal", {
+    type: "bar",
+    data: {
+      labels: mensal.map(r => estado.anoMensal === "Todos" ? `${MESES_CURTOS[r.mes - 1]}/${String(r.ano).slice(2)}` : MESES_CURTOS[r.mes - 1]),
+      datasets: [{label: estado.variavel, data: mensal.map(r => r.mwmed), backgroundColor: cor + "d9", borderRadius: 5, maxBarThickness: 34}]
+    },
+    options: opcoesGrafico("MWmed", false)
+  });
+  desenhar("ch-explorar-horario", {
+    type: "line",
+    data: {
+      labels: horario.map(r => `${r.hora}h`),
+      datasets: [{label: estado.variavel, data: horario.map(r => r.mw), borderColor: cor, backgroundColor: cor + "2e", fill: true, tension: .35, pointRadius: 0, pointHoverRadius: 4, borderWidth: 2.5}]
+    },
+    options: opcoesGrafico("MW", false)
+  });
+
+  const top8 = D.mensal
+    .filter(r => r.subsistema === estado.sub && r.variavel === estado.variavel)
+    .sort((a, b) => b.mwmed - a.mwmed)
+    .slice(0, 8);
+  document.getElementById("tbody-top").innerHTML = top8.map((r, i) => `
+    <tr><td class="dim">${i + 1}</td><td>${MESES[r.mes - 1]} de ${r.ano}</td>
+    <td class="dir num" style="font-weight:700">${fmt0(r.mwmed)}</td></tr>`).join("");
+}
+
+function ligarControles() {
+  document.querySelectorAll("#chips-sub button").forEach(botao => {
+    botao.addEventListener("click", () => {
+      estado.sub = botao.dataset.sub;
+      document.querySelectorAll("#chips-sub button").forEach(x => x.setAttribute("aria-pressed", String(x === botao)));
+      atualizarExplorar();
+    });
+  });
+  const ligar = (id, fn) => document.getElementById(id).addEventListener("change", e => {
+    fn(e.target.value);
+    atualizarExplorar();
+  });
+  ligar("f-variavel", v => estado.variavel = v);
+  ligar("f-ano", v => estado.anoMensal = v === "Todos" ? "Todos" : Number(v));
+  ligar("f-perfil", v => estado.anoPerfil = Number(v));
+}
+
+buscarJSON("data/interface-data.json").then(dados => {
+  D = dados;
+  document.getElementById("conteudo").innerHTML = `
+  <section aria-labelledby="explorador-titulo">
+    <div class="sec-head"><span class="kicker">Explorador interativo</span>
+      <h2 id="explorador-titulo">Série mensal e perfil horário</h2>
+      <p>Comece pelo Nordeste e pelo corte total, ou troque a variável para comparar carga, geração e causas do corte.</p></div>
+    <div class="card">
+      <div class="controles">
+        <div class="campo"><label>Subsistema</label><div class="chips" id="chips-sub">
+          ${SUBS.map(s => `<button type="button" data-sub="${s}" aria-pressed="${estado.sub === s}">${s}</button>`).join("")}
+        </div></div>
+        <div class="campo"><label for="f-variavel">Variável</label>
+          <select id="f-variavel">${VARIAVEIS.map(v => `<option ${v === estado.variavel ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+        <div class="campo"><label for="f-ano">Ano (mensal)</label>
+          <select id="f-ano">${["Todos", ...ANOS].map(a => `<option ${String(a) === String(estado.anoMensal) ? "selected" : ""}>${a}</option>`).join("")}</select></div>
+        <div class="campo"><label for="f-perfil">Ano (perfil horário)</label>
+          <select id="f-perfil">${ANOS.map(a => `<option ${a === estado.anoPerfil ? "selected" : ""}>${a}</option>`).join("")}</select></div>
+      </div>
+      <div class="grid cols2b">
+        <div><h3 id="titulo-mensal"></h3><p class="sub">Média mensal em MWmed.</p>
+          <div class="chart-box"><canvas id="ch-explorar-mensal" aria-label="Gráfico mensal da variável selecionada"></canvas></div></div>
+        <div><h3 id="titulo-horario"></h3><p class="sub">Perfil horário médio em MW.</p>
+          <div class="chart-box"><canvas id="ch-explorar-horario" aria-label="Gráfico do perfil horário da variável selecionada"></canvas></div></div>
+      </div>
+      <h3 style="margin-top:26px" id="titulo-top"></h3>
+      <div class="tabela-wrap"><table>
+        <thead><tr><th>#</th><th>Mês</th><th class="dir">MWmed</th></tr></thead>
+        <tbody id="tbody-top"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card" style="margin-top:16px"><h3>Corte total médio anual por subsistema</h3>
+      <p class="sub">MWmed. *2026 parcial: média de maio a dezembro.</p>
+      <div class="tabela-wrap"><table>
+        <thead><tr><th>Subsistema</th>${ANOS.map(a => `<th class="dir">${a}${a === 2026 ? "*" : ""}</th>`).join("")}</tr></thead>
+        <tbody>${SUBS.map(s => `<tr><td style="font-weight:700">${s}</td>${ANOS.map(a => `<td class="dir num">${fmt0(anual(s, a, "CORTE TOTAL"))}</td>`).join("")}</tr>`).join("")}</tbody>
+      </table></div>
+      <p class="nota">Para entender por que o corte muda quando MMGD ou carga mudam, veja a página de <a href="cenarios.html?v=3">cenários</a>.</p>
+    </div>
+  </section>`;
+  ligarControles();
+  atualizarExplorar();
+}).catch(() => erroDados(document.getElementById("conteudo")));
+</script>
+</body>
+</html>

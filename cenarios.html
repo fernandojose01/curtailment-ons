@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cenários · Curtailment ONS — Balanço de Demanda | PEN-2026</title>
+<meta name="description" content="Cenários de sensibilidade sobre o caso-exemplo PEN-2026: MMGD do Nordeste +20% e carga do Nordeste +10%, executados no motor oficial do ONS.">
+<meta property="og:title" content="Cenários · Curtailment ONS — PEN-2026">
+<meta property="og:description" content="MMGD do Nordeste +20% eleva o corte; carga do Nordeste +10% reduz. Veja deltas e tabelas caso-base × cenário.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#070708">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23070708'/%3E%3Cpath d='M18 72 L38 72 L38 48 L52 48 L52 30 L66 30 L66 58 L82 58' stroke='%23f5a30b' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=IBM+Plex+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css?v=3">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/common.js?v=3"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="logo" href="index.html?v=3" aria-label="Curtailment ONS — página inicial">
+      <span class="mark" aria-hidden="true"><svg width="21" height="21" viewBox="0 0 100 100"><path d="M14 74 L36 74 L36 48 L50 48 L50 28 L64 28 L64 58 L86 58" stroke="#f5a30b" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>Curtailment ONS<small>Balanço de Demanda · PEN-2026</small></span>
+    </a>
+    <nav class="menu" aria-label="Páginas da dashboard">
+      <a href="index.html?v=3">Visão geral</a>
+      <a href="explorar.html?v=3">Explorar</a>
+      <a href="cenarios.html?v=3" aria-current="page">Cenários</a>
+      <a href="metodologia.html?v=3">Metodologia</a>
+    </nav>
+    <a class="github-link" href="https://github.com/fernandojose01/curtailment-ons" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero compact">
+    <span class="eyebrow">Cenários de sensibilidade</span>
+    <h1>Dois experimentos no <span class="hl">motor oficial</span></h1>
+    <p class="lead">Cada cenário altera uma única entrada do caso-base, em todos os 56 períodos, com os demais arquivos verificados por SHA-256. Esta página é somente leitura: quem calcula é o motor do ONS, fora do navegador.</p>
+    <div class="aviso"><span class="icone" aria-hidden="true">⚠</span><div><strong>Projeto de estudo.</strong> Sensibilidades sobre o caso-exemplo PEN-2026; não são previsão oficial do ONS nem base para decisão operacional ou comercial sem revisar premissas e limitações.</div></div>
+  </div>
+
+  <main id="conteudo"><div class="card loading">Carregando cenários…</div></main>
+
+  <footer>
+    <div class="foot-grid">
+      <div>
+        <h4>Sobre este projeto</h4>
+        <p>Interface, documentação, agregação e cenários de sensibilidade por <strong style="color:var(--text)">Fernando José</strong>, estudante de Engenharia Elétrica na UFRN e analista de gestão de energia no mercado livre, em Natal/RN. Projeto de estudo pessoal, sem vínculo com o ONS.</p>
+      </div>
+      <div>
+        <h4>Créditos</h4>
+        <ul>
+          <li>Motor e caso-exemplo: <a href="https://github.com/ONSBR/dash_curtailment" target="_blank" rel="noopener">ONSBR/dash_curtailment</a> (Apache License 2.0)</li>
+          <li>Execução local do exemplo PEN-2026 em 06/12/2026</li>
+          <li>Código e docs próprios sob licença MIT</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Páginas e links</h4>
+        <ul>
+          <li><a href="index.html?v=3">Visão geral</a> · <a href="explorar.html?v=3">Explorar</a> · <a href="metodologia.html?v=3">Metodologia</a></li>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons" target="_blank" rel="noopener">Repositório no GitHub</a></li>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons/blob/main/resultados/pen2026-resumo.md" target="_blank" rel="noopener">Resumo completo PEN-2026</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="foot-note">MWmed mensal = soma(probabilidade do cenário × probabilidade do perfil de carga × valor) / 24 por mês. O valor anual é a média dos meses do ano; 2026 é parcial (maio a dezembro).</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const {fmt0, fmtPct, fmtDelta, esc, buscarJSON, erroDados} = window.Curtailment;
+
+function tabelaComparacao(dados, sub, recorte) {
+  const variaveis = ["CORTE TOTAL", "CORTE ENERGETICO", "CORTE CONFIABILIDADE", "CORTE EOL", "CORTE UFV"];
+  const comp = recorte === "2027"
+    ? dados.comparacoes[sub]["2027"]
+    : dados.mensal_outubro_2027[sub];
+  return `<div class="tabela-wrap"><table>
+    <thead><tr><th>Variável</th><th class="dir">Caso-base</th><th class="dir">Cenário</th><th class="dir">Δ</th><th class="dir">Δ%</th></tr></thead>
+    <tbody>${variaveis.filter(v => comp[v]).map(v => {
+      const x = comp[v];
+      const cls = x.delta > 0 ? "pos" : x.delta < 0 ? "neg" : "";
+      return `<tr><td>${v}</td><td class="dir num">${fmt0(x.base)}</td>
+        <td class="dir num" style="font-weight:700">${fmt0(x.cenario)}</td>
+        <td class="dir num ${cls}">${fmtDelta(x.delta)}</td>
+        <td class="dir num dim">${fmtPct(x.delta_pct)}</td></tr>`;
+    }).join("")}</tbody></table></div>`;
+}
+
+function cardCenario(c) {
+  const ne = c.dados.comparacoes["Nordeste"]["2027"]["CORTE TOTAL"];
+  const sin = c.dados.comparacoes["SIN"]["2027"]["CORTE TOTAL"];
+  const cls = ne.delta_pct > 0 ? "pos" : "neg";
+  return `<article class="card">
+    <div class="cenario-head">
+      <div><span class="selo ${c.selo}">${esc(c.rotulo)}</span>
+        <h3 style="font-size:21px;margin-top:11px">${esc(c.titulo)}</h3>
+        <p class="sub" style="max-width:650px">${esc(c.descricao)}</p></div>
+      <div style="text-align:right">
+        <div class="big-delta num ${cls}">${fmtPct(ne.delta_pct)}</div>
+        <div class="small dim" style="margin-top:7px">corte total do Nordeste em 2027<br>
+        <span class="num">${fmt0(ne.base)} → ${fmt0(ne.cenario)} MWmed</span></div>
+      </div>
+    </div>
+    <p class="small" style="margin:7px 0 17px"><strong>Leitura:</strong> <span class="dim">${esc(c.leitura)}</span>
+      <span class="dim">No SIN, 2027: <span class="num">${fmt0(sin.base)} → ${fmt0(sin.cenario)} MWmed (${fmtPct(sin.delta_pct)})</span>. Concluído em ${esc(c.concluido)}.</span></p>
+    <div class="grid cols2b">
+      <div><h3>Nordeste · média de 2027 (MWmed)</h3>${tabelaComparacao(c.dados, "Nordeste", "2027")}</div>
+      <div><h3>Nordeste · outubro/2027 (MWmed)</h3>${tabelaComparacao(c.dados, "Nordeste", "2027-10")}</div>
+    </div>
+    <p class="nota">Resumo completo e dados: <a href="${c.linkResumo}" target="_blank" rel="noopener">resumo do cenário</a> · <a href="${c.linkDados}" target="_blank" rel="noopener">comparativo.json</a></p>
+  </article>`;
+}
+
+Promise.all([
+  buscarJSON("cenarios/mmgd-nordeste-20/comparativo.json"),
+  buscarJSON("cenarios/carga-nordeste-mais-10/comparativo.json")
+]).then(([mmgd, carga]) => {
+  const cenarios = [
+    {
+      titulo: "MMGD do Nordeste +20%",
+      rotulo: "MMGD +20,0% · Nordeste",
+      selo: "selo-amber",
+      concluido: "06/12/2026",
+      descricao: "Micro e minigeração distribuída do Nordeste multiplicada por 1,20 em todos os 56 períodos. Carga, EOL, UFV e limites inalterados.",
+      leitura: "Mais MMGD ocupa o espaço diurno e empurra o corte para cima, majoritariamente energético — mas a confiabilidade também sobe cerca de 21% em 2027, porque a geração adicional regional pressiona os limites de escoamento nas horas críticas.",
+      linkResumo: "https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/mmgd-nordeste-20/resumo.md",
+      linkDados: "https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/mmgd-nordeste-20/comparativo.json",
+      dados: mmgd
+    },
+    {
+      titulo: "Carga do Nordeste +10%",
+      rotulo: "Carga +10,0% · Nordeste",
+      selo: "selo-teal",
+      concluido: "07/12/2026",
+      descricao: "Carga do Nordeste multiplicada por 1,10 em todos os 56 períodos. MMGD, EOL, UFV e limites inalterados.",
+      leitura: "Mais carga local absorve parte da sobra regional: a queda do corte vem toda da confiabilidade (−49,5% no Nordeste em 2027), enquanto o corte energético fica praticamente igual.",
+      linkResumo: "https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/carga-nordeste-mais-10/resumo.md",
+      linkDados: "https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/carga-nordeste-mais-10/comparativo.json",
+      dados: carga
+    }
+  ];
+
+  document.getElementById("conteudo").innerHTML = `
+  <section aria-labelledby="cenarios-titulo">
+    <div class="sec-head"><span class="kicker">Resultados</span>
+      <h2 id="cenarios-titulo">O que muda em cada experimento</h2>
+      <p>O sinal importa: delta positivo significa mais corte; delta negativo, menos corte. As tabelas detalham a média de 2027 e o mês crítico de outubro/2027 no Nordeste.</p></div>
+    <div class="scenario-summary">
+      <article class="card"><span class="selo selo-amber">Mais geração distribuída</span>
+        <h3 style="margin-top:11px">MMGD NE +20%</h3>
+        <p>O corte total do Nordeste em 2027 sobe <strong class="pos">+11,8%</strong>, de 1.469 para 1.643 MWmed.</p></article>
+      <article class="card"><span class="selo selo-teal">Mais carga local</span>
+        <h3 style="margin-top:11px">Carga NE +10%</h3>
+        <p>O corte total do Nordeste em 2027 cai <strong class="neg">−5,3%</strong>, de 1.469 para 1.391 MWmed.</p></article>
+    </div>
+    <div class="grid">${cenarios.map(cardCenario).join("")}</div>
+    <p class="nota" style="margin-top:16px">Quer ver a série completa do caso-base antes de comparar? Volte para <a href="explorar.html?v=3">Explorar</a>.</p>
+  </section>`;
+}).catch(() => erroDados(document.getElementById("conteudo")));
+</script>
+</body>
+</html>

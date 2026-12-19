@@ -4,7 +4,17 @@
 [![Motor](https://img.shields.io/badge/motor-ONSBR%2Fdash__curtailment-2dd4bf)](https://github.com/ONSBR/dash_curtailment)
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20Apache%202.0-blue)](LICENSE)
 
-**▶ [Abrir a dashboard](https://fernandojose01.github.io/curtailment-ons/)** — quanto de geração renovável é cortado no caso-exemplo PEN-2026, onde, quando e por quê.
+**▶ [Abrir a dashboard](https://fernandojose01.github.io/curtailment-ons/?v=3)** — quanto de geração renovável é cortado no caso-exemplo PEN-2026, onde, quando e por quê.
+
+A dashboard é separada em páginas, com menu fixo de navegação e tema preto
+escuro:
+
+| Página | Conteúdo |
+|---|---|
+| [Visão geral](https://fernandojose01.github.io/curtailment-ons/index.html?v=3) | KPIs de 2027, série mensal SIN × Nordeste, energético × confiabilidade e principais leituras |
+| [Explorar](https://fernandojose01.github.io/curtailment-ons/explorar.html?v=3) | Filtros por subsistema, variável e ano; perfil horário, meses críticos e tabela anual |
+| [Cenários](https://fernandojose01.github.io/curtailment-ons/cenarios.html?v=3) | MMGD do Nordeste +20% e carga do Nordeste +10%, com deltas e tabelas comparativas |
+| [Metodologia](https://fernandojose01.github.io/curtailment-ons/metodologia.html?v=3) | Balanço de demanda, limitações, dados e reprodução |
 
 Interface de estudo e visualização de resultados do simulador aberto
 **Curtailment – Balanço de Demanda**, do Operador Nacional do Sistema Elétrico
@@ -30,8 +40,10 @@ subsistema, separando duas causas:
 
 Este repositório documenta o estudo da metodologia, publica os dados
 pré-processados da interface e os resultados de dois cenários de
-sensibilidade, e traz uma página estática (`index.html`) para explorar os
-resultados no navegador, sem servidor.
+sensibilidade, e traz páginas estáticas (`index.html`, `explorar.html`,
+`cenarios.html` e `metodologia.html`, com CSS e JavaScript compartilhados em
+`assets/`) para explorar os resultados no navegador, sem servidor de
+aplicação.
 
 ## Resultados principais (caso-exemplo PEN-2026)
 
@@ -129,9 +141,9 @@ roteiro de estudo por blocos: [`docs/roteiro-estudo.md`](docs/roteiro-estudo.md)
 
 ### Explorar os resultados (interface)
 
-A página é estática e lê `data/interface-data.json`. Sirva a pasta com
-qualquer servidor HTTP local (abrir o arquivo direto pode bloquear a leitura
-do JSON no navegador):
+As páginas são estáticas e leem `data/interface-data.json` e os arquivos
+`comparativo.json` dos cenários. Sirva a pasta com qualquer servidor HTTP
+local (abrir o arquivo direto pode bloquear a leitura do JSON no navegador):
 
 ```bash
 python3 -m http.server 8000
@@ -157,7 +169,13 @@ saída do caso-base e do cenário.
 
 ```text
 .
-├── index.html                  # interface estática de exploração
+├── index.html                  # visão geral e KPIs
+├── explorar.html               # explorador interativo e tabela anual
+├── cenarios.html               # MMGD +20% e carga NE +10%
+├── metodologia.html            # metodologia, limitações e reprodução
+├── assets/
+│   ├── style.css               # tema preto escuro e layout responsivo
+│   └── common.js               # formatação, leitura de dados e gráficos
 ├── data/
 │   └── interface-data.json     # resultados PEN-2026 pré-processados (MWmed)
 ├── docs/
