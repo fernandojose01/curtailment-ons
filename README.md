@@ -1,4 +1,10 @@
-# Interface Curtailment ONS — Balanço de Demanda
+# Curtailment ONS — Balanço de Demanda
+
+[![Dashboard](https://img.shields.io/badge/dashboard-GitHub%20Pages-f59e0b)](https://fernandojose01.github.io/curtailment-ons/)
+[![Motor](https://img.shields.io/badge/motor-ONSBR%2Fdash__curtailment-2dd4bf)](https://github.com/ONSBR/dash_curtailment)
+[![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT%20%2B%20Apache%202.0-blue)](LICENSE)
+
+**▶ [Abrir a dashboard](https://fernandojose01.github.io/curtailment-ons/)** — quanto de geração renovável é cortado no caso-exemplo PEN-2026, onde, quando e por quê.
 
 Interface de estudo e visualização de resultados do simulador aberto
 **Curtailment – Balanço de Demanda**, do Operador Nacional do Sistema Elétrico

@@ -3,423 +3,457 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Interface Curtailment ONS</title>
-<meta name="description" content="Interface de estudo do simulador aberto de curtailment do ONS sobre o caso-exemplo PEN-2026: visão geral, exploração por subsistema, comparação, metodologia e cenários rodados no motor.">
+<title>Curtailment ONS — Balanço de Demanda | PEN-2026</title>
+<meta name="description" content="Dashboard de estudo do simulador aberto de curtailment do ONS sobre o caso-exemplo PEN-2026: corte energético e por confiabilidade, cenários MMGD +20% e Carga NE +10%, metodologia e dados públicos.">
+<meta property="og:title" content="Curtailment ONS — Balanço de Demanda | PEN-2026">
+<meta property="og:description" content="Quanto de geração eólica e solar é cortado no caso-exemplo PEN-2026, onde, quando e por quê — energético ou confiabilidade.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230b1220'/%3E%3Cpath d='M18 72 L38 72 L38 48 L52 48 L52 30 L66 30 L66 58 L82 58' stroke='%23f59e0b' stroke-width='8' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{
-  color-scheme:light dark;
-  --bg:#faf7f2; --surface:#ffffff; --surface-alt:#f3eee6; --border:#e3dccd;
-  --text:#1c1917; --dim:#71685c; --accent:#d97706; --accent-ink:#92400e;
-  --on-accent:#201503; --teal:#0f766e; --on-teal:#ffffff; --slate:#64748b;
-  --red:#b91c1c; --radius:10px;
-}
-@media (prefers-color-scheme:dark){
-  :root{
-    --bg:#141210; --surface:#1d1a16; --surface-alt:#26221c; --border:#38322a;
-    --text:#f2ede4; --dim:#a89e8d; --accent:#f59e0b; --accent-ink:#fbbf24;
-    --teal:#2dd4bf; --on-teal:#042f2e; --red:#f87171;
-  }
+  color-scheme:dark;
+  --bg:#0b1220; --bg2:#0e1628; --surface:#111c31; --surface2:#16233d;
+  --border:#223253; --text:#e8eef7; --dim:#9db0cc; --faint:#6b7fa3;
+  --amber:#f59e0b; --amber-soft:rgba(245,158,11,.14);
+  --teal:#2dd4bf; --teal-soft:rgba(45,212,191,.12);
+  --blue:#60a5fa; --red:#f87171; --green:#34d399;
+  --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);
-  font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5}
-.wrap{max-width:1024px;margin:0 auto;padding:12px 12px 32px;display:flex;flex-direction:column;gap:16px}
-@media(min-width:640px){.wrap{padding-left:16px;padding-right:16px}}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
-.card h2{font-size:16px;font-weight:600;margin:0 0 12px}
-.banner{border-color:var(--accent);font-size:14px}
-nav.secoes{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px}
-nav.secoes button{flex:1 1 112px;min-height:36px;border:0;border-radius:6px;background:transparent;color:var(--text);
-  font:inherit;font-size:14px;white-space:nowrap;cursor:pointer;padding:6px 8px}
-nav.secoes button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:600}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:radial-gradient(1100px 520px at 85% -10%,#1b2c4f 0%,transparent 60%),radial-gradient(800px 420px at -10% 0%,#14263f 0%,transparent 55%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.55}
+a{color:var(--amber);text-decoration:none} a:hover{text-decoration:underline}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px 48px}
 .num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-.dim{color:var(--dim)} .small{font-size:12px} .sm{font-size:14px}
-.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
-@media(min-width:1024px){.kpis{grid-template-columns:repeat(4,1fr)}}
-.rotulo{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:500;margin:0 0 4px}
-.kpi-valor{font-size:24px;font-weight:600;line-height:1.2}
-.kpi-valor.destaque{color:var(--accent-ink)}
-.kpi-sub{font-size:12px;color:var(--dim);margin-top:4px}
-.barra-empilhada{display:flex;height:24px;border-radius:4px;overflow:hidden}
-.barra-empilhada>div{height:100%}
-.legenda{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px;font-size:14px}
-.legenda .quad{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
-.grafico{position:relative;width:100%}
-.grafico svg{display:block;width:100%}
-.tooltip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);
-  border-radius:8px;padding:6px 10px;font-size:13px;opacity:0;transition:opacity .1s;z-index:5;white-space:nowrap;
-  box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.filtros{display:grid;grid-template-columns:1fr;gap:12px}
-@media(min-width:640px){.filtros{grid-template-columns:repeat(2,1fr)} .filtros .largo{grid-column:span 2}}
-@media(min-width:1024px){.filtros{grid-template-columns:repeat(4,1fr)}}
-label.campo{display:block}
-label.campo>span{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:500;margin-bottom:6px}
-select,input[type=text],input[type=number],textarea{width:100%;background:var(--surface);color:var(--text);
-  border:1px solid var(--border);border-radius:var(--radius);font:inherit;font-size:14px;padding:6px 8px;min-height:36px}
+.dim{color:var(--dim)} .small{font-size:13px}
+/* topo */
+.topbar{position:sticky;top:0;z-index:20;backdrop-filter:blur(10px);background:rgba(11,18,32,.82);border-bottom:1px solid var(--border)}
+.topbar-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.02em}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:var(--surface2);border:1px solid var(--border);display:grid;place-items:center}
+.logo small{display:block;font-weight:500;color:var(--dim);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+nav.menu{margin-left:auto;display:flex;gap:2px;flex-wrap:wrap}
+nav.menu a{color:var(--dim);font-size:14px;font-weight:500;padding:7px 11px;border-radius:8px}
+nav.menu a:hover{color:var(--text);background:var(--surface2);text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:10px;padding:10px 16px;font-weight:600;font-size:14px;border:1px solid var(--border);color:var(--text);background:var(--surface)}
+.btn:hover{text-decoration:none;border-color:var(--amber)}
+.btn-primary{background:var(--amber);color:#1a1202;border-color:var(--amber)}
+.btn-primary:hover{filter:brightness(1.07)}
+/* hero */
+.hero{padding:44px 0 8px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);background:var(--amber-soft);border:1px solid rgba(245,158,11,.35);padding:5px 12px;border-radius:999px}
+.hero h1{font-size:clamp(30px,5.4vw,50px);line-height:1.08;letter-spacing:-.03em;margin:18px 0 12px;max-width:820px}
+.hero h1 .hl{color:var(--amber)}
+.hero p.lead{font-size:clamp(16px,2.2vw,19px);color:var(--dim);max-width:760px;margin:0 0 22px}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:26px}
+.aviso{display:flex;gap:12px;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--amber);border-radius:var(--radius);padding:14px 16px;font-size:14px;color:var(--dim)}
+.aviso strong{color:var(--text)}
+/* seções */
+section{margin-top:42px;scroll-margin-top:76px}
+.sec-head{margin-bottom:16px}
+.sec-head .kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--teal)}
+.sec-head h2{font-size:clamp(22px,3.4vw,30px);letter-spacing:-.02em;margin:6px 0 6px}
+.sec-head p{color:var(--dim);margin:0;max-width:780px}
+.card{background:linear-gradient(180deg,var(--surface2),var(--surface));border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 4px;font-size:16px}
+.card .sub{color:var(--dim);font-size:13px;margin:0 0 14px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(2,1fr)}
+@media(min-width:900px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi .rotulo{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin:0 0 8px}
+.kpi .valor{font-size:clamp(26px,3.6vw,36px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.kpi .valor small{font-size:14px;font-weight:600;color:var(--dim)}
+.kpi .detalhe{font-size:13px;color:var(--dim);margin-top:8px}
+.kpi.destaque{border-color:rgba(245,158,11,.5)}
+.kpi.destaque .valor{color:var(--amber)}
+.cols2{grid-template-columns:1fr}
+@media(min-width:900px){.cols2{grid-template-columns:1.55fr 1fr}.cols2b{grid-template-columns:1fr 1fr}}
+.chart-box{position:relative;height:300px}
+.chart-box.tall{height:340px}
+@media(max-width:640px){.chart-box{height:240px}.chart-box.tall{height:270px}}
+.legenda{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:12px;font-size:14px;color:var(--dim)}
+.legenda .quad{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
+.barra{display:flex;height:26px;border-radius:8px;overflow:hidden;margin:14px 0 4px}
+.barra>div{height:100%}
+.insights{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.insights{grid-template-columns:repeat(3,1fr)}}
+.insight .icone{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;margin-bottom:10px}
+.insight h3{margin-bottom:6px}.insight p{color:var(--dim);font-size:14px;margin:0}
+/* controles */
+.controles{display:flex;flex-wrap:wrap;gap:14px;align-items:end;margin-bottom:16px}
+.campo label{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:6px}
+select{background:var(--bg2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;min-height:40px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{min-height:32px;border:1px solid var(--border);border-radius:999px;background:var(--surface);
-  color:var(--text);font:inherit;font-size:14px;padding:4px 14px;cursor:pointer}
-.chips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
-.tabela-wrap{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:14px}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:500;text-align:left;padding:6px 8px 6px 0}
-td{padding:6px 8px 6px 0;border-top:1px solid var(--border)}
-th.dir,td.dir{text-align:right;padding-right:0}
-td.num,th.num{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
-.nota{font-size:12px;color:var(--dim);margin:10px 0 0}
-.cabecalho-card{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.cabecalho-card h2{margin-bottom:12px}
-.btn{display:inline-block;min-height:36px;border-radius:var(--radius);font:inherit;font-size:14px;
-  padding:6px 14px;cursor:pointer;text-decoration:none}
-.btn-primario{background:var(--accent);border:1px solid var(--accent);color:var(--on-accent);font-weight:600}
-.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text)}
-.btn[disabled]{opacity:.5;cursor:not-allowed}
-.item-cenario{border-top:1px solid var(--border);padding:12px 0}
-.item-cenario:first-of-type{border-top:0;padding-top:0}
-.item-cenario:last-child{padding-bottom:0}
-.grade-metodologia{display:grid;grid-template-columns:1fr;gap:16px}
-@media(min-width:768px){.grade-metodologia{grid-template-columns:repeat(2,1fr)}}
-ul.compacta{margin:0;padding-left:20px;font-size:14px}
-ul.compacta li{margin:4px 0}
-.frase{font-weight:600;color:var(--accent-ink)}
-.selo{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px;vertical-align:middle}
-.selo-outline{border:1px solid var(--border);color:var(--dim);font-weight:500}
-.selo-teal{background:var(--teal);color:var(--on-teal)}
-.selo-ambar{background:var(--accent);color:var(--on-accent)}
-.badges{display:flex;gap:6px;flex-wrap:wrap}
-.delta-pos{color:var(--red)} .delta-neg{color:var(--teal)}
-.subtitulo{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:500;margin:16px 0 6px}
-.resultado{border-top:1px solid var(--border);margin-top:12px;padding-top:12px}
-footer{font-size:12px;color:var(--dim)}
-footer a{color:var(--accent-ink)}
-abbr{text-decoration:none}
-fieldset{border:1px solid var(--border);border-radius:var(--radius);margin:0;padding:12px}
-legend{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:500;padding:0 6px}
-.grade-form{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-@media(min-width:768px){.grade-form{grid-template-columns:repeat(4,1fr)} .grade-form-3{grid-template-columns:repeat(3,1fr)}}
-[hidden]{display:none!important}
+.chips button{min-height:36px;border:1px solid var(--border);border-radius:999px;background:var(--bg2);color:var(--dim);font:inherit;font-size:14px;font-weight:500;padding:5px 15px;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#1a1202;font-weight:700}
+/* tabelas */
+.tabela-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:700;text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid rgba(34,50,83,.6);white-space:nowrap}
+tbody tr:hover{background:rgba(96,165,250,.05)}
+th.dir,td.dir{text-align:right}
+.pos{color:var(--red);font-weight:600}.neg{color:var(--green);font-weight:600}
+.nota{font-size:13px;color:var(--faint);margin:12px 0 0}
+/* cenários */
+.cenario-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.selo{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:3px 11px}
+.selo-amber{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(245,158,11,.4)}
+.selo-teal{background:var(--teal-soft);color:var(--teal);border:1px solid rgba(45,212,191,.4)}
+.big-delta{font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.big-delta small{font-size:14px;color:var(--dim);font-weight:600}
+/* metodologia */
+.passos{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:900px){.passos{grid-template-columns:repeat(2,1fr)}}
+.passo{display:flex;gap:14px}
+.passo .n{flex:0 0 34px;width:34px;height:34px;border-radius:50%;background:var(--amber-soft);border:1px solid rgba(245,158,11,.45);color:var(--amber);font-weight:800;display:grid;place-items:center}
+.passo h3{margin:4px 0 5px}.passo p{color:var(--dim);font-size:14px;margin:0}
+.frases{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:900px){.frases{grid-template-columns:repeat(3,1fr)}}
+.frase{border-left:3px solid var(--teal);padding:4px 0 4px 14px}
+.frase strong{display:block;margin-bottom:3px}
+.frase span{color:var(--dim);font-size:14px}
+footer{margin-top:56px;border-top:1px solid var(--border);padding-top:26px;color:var(--dim);font-size:14px}
+.foot-grid{display:grid;gap:20px;grid-template-columns:1fr}
+@media(min-width:800px){.foot-grid{grid-template-columns:1.4fr 1fr 1fr}}
+footer h4{color:var(--text);margin:0 0 8px;font-size:14px}
+footer ul{margin:0;padding-left:18px} footer li{margin:4px 0}
+.loading{padding:28px;text-align:center;color:var(--dim)}
+@media(max-width:640px){.hero{padding-top:28px}.card{padding:16px}nav.menu{display:none}}
 </style>
 </head>
 <body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="logo">
+      <span class="mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 100 100"><path d="M14 74 L36 74 L36 48 L50 48 L50 28 L64 28 L64 58 L86 58" stroke="#f59e0b" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span>Curtailment ONS<small>Balanço de Demanda · PEN-2026</small></span>
+    </div>
+    <nav class="menu" aria-label="Seções">
+      <a href="#visao-geral">Visão geral</a>
+      <a href="#explorar">Explorar</a>
+      <a href="#cenarios">Cenários</a>
+      <a href="#metodologia">Metodologia</a>
+      <a href="#dados">Dados</a>
+    </nav>
+    <a class="btn" href="https://github.com/fernandojose01/curtailment-ons" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
 <div class="wrap">
-  <div class="card banner"><strong>Caso-exemplo PEN-2026</strong> · 2026-05 a 2030-12 (56 meses) · Caso-exemplo para estudo; não é previsão oficial. Interface inicial explora resultados pré-processados; novas simulações do motor ONS devem rodar em segundo plano.</div>
-  <nav class="secoes" aria-label="Seções" id="nav"></nav>
-  <main id="conteudo" style="display:flex;flex-direction:column;gap:16px">
-    <div class="card sm dim">Carregando dados do caso PEN-2026…</div>
-  </main>
-  <footer>Dados: ONSBR/dash_curtailment exemplo PEN-2026 executado localmente em 2026-12-06. MWmed mensal: soma(probabilidade do cenário × probabilidade do perfil de carga × valor) / 24 por mês. Motor e caso-exemplo: <a href="https://github.com/ONSBR/dash_curtailment">ONSBR/dash_curtailment</a> (Apache License 2.0). Interface e estudo: Fernando José — projeto pessoal, sem vínculo com o ONS.</footer>
+
+  <div class="hero">
+    <span class="eyebrow">Caso-exemplo PEN-2026 · mai/2026 – dez/2030 · 56 meses</span>
+    <h1>Quanto de geração renovável é <span class="hl">cortado</span> — onde, quando e por quê</h1>
+    <p class="lead">Dashboard de estudo do simulador aberto <strong>Curtailment – Balanço de Demanda</strong>, do ONS. Os resultados separam o corte <strong>energético</strong> (sobra no SIN inteiro) do corte por <strong>confiabilidade</strong> (gargalo de escoamento regional), com dois cenários de sensibilidade rodados no motor oficial.</p>
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="#visao-geral">Ver os resultados</a>
+      <a class="btn" href="#metodologia">Entender a metodologia</a>
+    </div>
+    <div class="aviso"><span aria-hidden="true">⚠️</span><div><strong>Projeto de estudo.</strong> Os números vêm do caso-exemplo PEN-2026 distribuído com o simulador do ONS e de sensibilidades sobre esse caso. Não são previsão oficial do ONS nem devem ser usados para decisão operacional ou comercial sem revisar premissas e limitações.</div></div>
+  </div>
+
+  <main id="conteudo"><div class="card loading">Carregando dados do caso PEN-2026…</div></main>
+
+  <footer>
+    <div class="foot-grid">
+      <div>
+        <h4>Sobre este projeto</h4>
+        <p style="margin:0">Interface, documentação, agregação e cenários de sensibilidade por <strong style="color:var(--text)">Fernando José</strong>, estudante de Engenharia Elétrica na UFRN e analista de gestão de energia no mercado livre, em Natal/RN. Projeto de estudo pessoal, sem vínculo com o ONS.</p>
+      </div>
+      <div>
+        <h4>Créditos</h4>
+        <ul>
+          <li>Motor e caso-exemplo: <a href="https://github.com/ONSBR/dash_curtailment" target="_blank" rel="noopener">ONSBR/dash_curtailment</a> (Apache License 2.0)</li>
+          <li>Execução local do exemplo PEN-2026 em 06/12/2026</li>
+          <li>Código e docs próprios sob licença MIT</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Links</h4>
+        <ul>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons" target="_blank" rel="noopener">Repositório no GitHub</a></li>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons/blob/main/resultados/pen2026-resumo.md" target="_blank" rel="noopener">Resumo completo PEN-2026</a></li>
+          <li><a href="https://github.com/fernandojose01/curtailment-ons/blob/main/docs/metodologia.md" target="_blank" rel="noopener">Metodologia detalhada</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="small" style="margin-top:22px;color:var(--faint)">MWmed mensal = soma(probabilidade do cenário × probabilidade do perfil de carga × valor) / 24 por mês. O valor anual é a média dos meses do ano; 2026 é parcial (maio a dezembro).</p>
+  </footer>
 </div>
+
 <script>
 "use strict";
-const ABAS=["Visão geral","Explorar","Comparar","Metodologia","Simulações"];
 const SUBS=["SIN","Nordeste","Norte","SE/CO","Sul"];
 const VARIAVEIS=["CORTE TOTAL","CORTE ENERGETICO","CORTE CONFIABILIDADE","CORTE EOL","CORTE UFV","CORTE DIST","DEFICIT","CARGA","EOL","UFV","MMGD","UHE","UTE"];
 const ANOS=[2026,2027,2028,2029,2030];
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const MESES_CURTOS=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-const AMBAR="#d97706",TEAL="#0f766e",SLATE="#64748b";
-let D=null,CENARIOS=[];
-let aba="Visão geral";
-const estado={sub:"SIN",variavel:"CORTE TOTAL",anoMensal:"Todos",anoPerfil:2027,varComparar:"CORTE TOTAL",anoComparar:2027};
+const AMBER="#f59e0b",TEAL="#2dd4bf",BLUE="#60a5fa",SLATE="#94a3b8";
+let D=null,CEN={};
+const estado={sub:"Nordeste",variavel:"CORTE TOTAL",anoMensal:"Todos",anoPerfil:2027};
 const fmt0=v=>Math.round(v).toLocaleString("pt-BR");
 const fmt1=v=>v.toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1});
 const fmtPct=v=>(v>0?"+":v<0?"−":"")+fmt1(Math.abs(v))+"%";
 const fmtDelta=v=>(v>0?"+":v<0?"−":"")+fmt0(Math.abs(v));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const corVariavel=v=>v.startsWith("CORTE")?AMBAR:SLATE;
-function anual(sub,ano,variavel){const x=D.anual.find(r=>r.subsistema===sub&&r.ano===ano&&r.variavel===variavel);return x?x.mwmed:0;}
-function mensalSerie(sub,variavel,ano){
-  return D.mensal.filter(r=>r.subsistema===sub&&r.variavel===variavel&&(ano==="Todos"||r.ano===ano))
-    .sort((a,b)=>a.ano-b.ano||a.mes-b.mes)
-    .map(r=>({rotulo:ano==="Todos"?MESES_CURTOS[r.mes-1]+"/"+String(r.ano).slice(2):MESES_CURTOS[r.mes-1],
-      titulo:MESES[r.mes-1]+" de "+r.ano,valor:r.mwmed}));
-}
-function horarioSerie(sub,variavel,ano){
-  return D.horario.filter(r=>r.subsistema===sub&&r.variavel===variavel&&r.ano===ano)
-    .sort((a,b)=>a.hora-b.hora).map(r=>({rotulo:r.hora+"h",titulo:r.hora+"h",valor:r.mw}));
-}
-/* ---------- gráficos SVG ---------- */
-function ticksBonitos(max){
-  if(max<=0)return[0,1];
-  const bruto=max/4,exp=Math.pow(10,Math.floor(Math.log10(bruto)));
-  const passo=[1,1.5,2,2.5,5,10].map(m=>m*exp).find(p=>p>=bruto)||10*exp;
-  const topo=Math.ceil(max/passo)*passo,t=[];
-  for(let v=0;v<=topo+1e-9;v+=passo)t.push(v);
-  return t;
-}
-function grafico(el,series,opcoes){
-  const {altura=256,tipo="linha",unidade="MWmed",passoRotulo=1,opacidades=null}=opcoes||{};
-  const largura=el.clientWidth||800,margem={t:10,r:10,b:26,l:52};
-  const w=largura-margem.l-margem.r,h=altura-margem.t-margem.b;
-  const maxV=Math.max(0,...series.flatMap(s=>s.pontos.map(p=>p.valor)));
-  const ticks=ticksBonitos(maxV*1.05),topo=ticks[ticks.length-1];
-  const n=Math.max(...series.map(s=>s.pontos.length));
-  const x=i=>margem.l+(n===1?w/2:i*(w/(n-1||1)));
-  const y=v=>margem.t+h-(v/topo)*h;
-  let svg=`<svg viewBox="0 0 ${largura} ${altura}" height="${altura}" role="img">`;
-  ticks.forEach(t=>{svg+=`<line x1="${margem.l}" x2="${largura-margem.r}" y1="${y(t)}" y2="${y(t)}" stroke="var(--border)" stroke-dasharray="3 3"/><text x="${margem.l-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="var(--dim)">${fmt0(t)}</text>`;});
-  const rotulos=series[0].pontos;
-  rotulos.forEach((p,i)=>{if(i%passoRotulo===0)svg+=`<text x="${x(i)}" y="${altura-6}" text-anchor="middle" font-size="11" fill="var(--dim)">${esc(p.rotulo)}</text>`;});
-  series.forEach((s,si)=>{
-    if(tipo==="barra"){
-      const bw=Math.min(56,(w/n)*0.62);
-      s.pontos.forEach((p,i)=>{
-        const cx=margem.l+(i+0.5)*(w/n),bh=(p.valor/topo)*h;
-        const op=opacidades&&opacidades[i]!=null?opacidades[i]:1;
-        svg+=`<path d="M${cx-bw/2},${y(0)} L${cx-bw/2},${y(p.valor)+4} Q${cx-bw/2},${y(p.valor)} ${cx-bw/2+4},${y(p.valor)} L${cx+bw/2-4},${y(p.valor)} Q${cx+bw/2},${y(p.valor)} ${cx+bw/2},${y(p.valor)+4} L${cx+bw/2},${y(0)} Z" fill="${s.cor}" opacity="${op}" data-i="${i}" data-s="${si}"/>`;
-      });
-    }else{
-      const pts=s.pontos.map((p,i)=>[x(i),y(p.valor)]);
-      const d=pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
-      if(tipo==="area")svg+=`<path d="${d} L${x(n-1)},${y(0)} L${x(0)},${y(0)} Z" fill="${s.cor}" opacity="0.25"/>`;
-      svg+=`<path d="${d}" fill="none" stroke="${s.cor}" stroke-width="2" stroke-linejoin="round"/>`;
-    }
-  });
-  svg+="</svg>";
-  el.innerHTML=svg+'<div class="tooltip"></div>';
-  const tip=el.querySelector(".tooltip"),svgEl=el.querySelector("svg");
-  function mostrar(i,clientX,clientY){
-    const linhas=series.map(s=>{const p=s.pontos[i];return p?`<div><span style="color:${s.cor}">■</span> ${esc(s.nome)}: <span class="num">${fmt0(p.valor)} ${unidade}</span></div>`:"";}).join("");
-    tip.innerHTML=`<div class="dim">${esc(rotulos[i].titulo||rotulos[i].rotulo)}</div>`+linhas;
-    const r=el.getBoundingClientRect();
-    tip.style.opacity=1;
-    tip.style.left=Math.min(r.width-170,Math.max(0,clientX-r.left+12))+"px";
-    tip.style.top=Math.max(0,clientY-r.top-10)+"px";
-  }
-  svgEl.addEventListener("pointermove",ev=>{
-    const r=svgEl.getBoundingClientRect(),px=(ev.clientX-r.left)*(largura/r.width);
-    let i;
-    if(tipo==="barra")i=Math.floor((px-margem.l)/(w/n));
-    else i=Math.round((px-margem.l)/(w/(n-1||1)));
-    i=Math.max(0,Math.min(n-1,i));mostrar(i,ev.clientX,ev.clientY);
-  });
-  svgEl.addEventListener("pointerleave",()=>tip.style.opacity=0);
-}
-function desenharGraficos(){
-  document.querySelectorAll("[data-grafico]").forEach(el=>{
-    const cfg=JSON.parse(el.dataset.grafico);
-    grafico(el,cfg.series,cfg.opcoes);
-  });
-}
-let timerResize;window.addEventListener("resize",()=>{clearTimeout(timerResize);timerResize=setTimeout(desenharGraficos,150);});
-const attrGrafico=(series,opcoes)=>`data-grafico='${JSON.stringify({series,opcoes}).replace(/'/g,"&#39;")}'`;
-/* ---------- Visão geral ---------- */
-function cenarioResumo(c){
-  const ne=c.dados.comparacoes["Nordeste"]["2027"]["CORTE TOTAL"];
-  const sin=c.dados.comparacoes["SIN"]["2027"]["CORTE TOTAL"];
-  return `Corte total 2027: Nordeste ${fmt0(ne.base)} → ${fmt0(ne.cenario)} MWmed (${fmtPct(ne.delta_pct)}) · SIN ${fmt0(sin.base)} → ${fmt0(sin.cenario)} MWmed (${fmtPct(sin.delta_pct)})`;
-}
-function visaoGeral(){
+const anual=(sub,ano,v)=>{const x=D.anual.find(r=>r.subsistema===sub&&r.ano===ano&&r.variavel===v);return x?x.mwmed:0;};
+const mensalSerie=(sub,v,ano)=>D.mensal.filter(r=>r.subsistema===sub&&r.variavel===v&&(ano==="Todos"||r.ano===ano))
+  .sort((a,b)=>a.ano-b.ano||a.mes-b.mes);
+const horarioSerie=(sub,v,ano)=>D.horario.filter(r=>r.subsistema===sub&&r.variavel===v&&r.ano===ano).sort((a,b)=>a.hora-b.hora);
+
+Chart.defaults.color="#9db0cc";
+Chart.defaults.font.family="Inter, system-ui, sans-serif";
+Chart.defaults.borderColor="rgba(34,50,83,.7)";
+const charts={};
+function desenhar(id,cfg){const el=document.getElementById(id);if(!el)return;if(charts[id])charts[id].destroy();charts[id]=new Chart(el,cfg);}
+const opcoesBase=(unidade)=>({
+  responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+  plugins:{legend:{labels:{usePointStyle:true,boxWidth:8,font:{size:13}}},
+    tooltip:{backgroundColor:"#0e1628",borderColor:"#223253",borderWidth:1,titleColor:"#e8eef7",bodyColor:"#cbd8ec",padding:12,
+      callbacks:{label:c=>` ${c.dataset.label}: ${fmt0(c.parsed.y)} ${unidade}`}}},
+  scales:{x:{grid:{display:false},ticks:{maxTicksLimit:12,font:{size:11}}},
+          y:{beginAtZero:true,grid:{color:"rgba(34,50,83,.55)"},ticks:{font:{size:11},callback:v=>fmt0(v)}}}
+});
+
+function pagina(){
   const sin27=anual("SIN",2027,"CORTE TOTAL"),ne27=anual("Nordeste",2027,"CORTE TOTAL");
   const energ=anual("SIN",2027,"CORTE ENERGETICO"),conf=anual("SIN",2027,"CORTE CONFIABILIDADE");
   const pctE=energ/(energ+conf)*100,pctC=100-pctE;
-  const serieSin=mensalSerie("SIN","CORTE TOTAL","Todos"),serieNe=mensalSerie("Nordeste","CORTE TOTAL","Todos");
-  const anualSin=ANOS.map(a=>({rotulo:String(a),titulo:String(a),valor:anual("SIN",a,"CORTE TOTAL")}));
-  const itens=CENARIOS.map(c=>`<div class="item-cenario">
-      <div style="font-weight:600">${esc(c.nome)}</div>
-      <div class="num dim sm">${esc(c.deltas)}</div>
-      <div class="sm">${esc(cenarioResumo(c))}</div>
-      <div class="small dim">Concluído em ${esc(c.concluido)}.</div>
-    </div>`).join("");
-  return `
-  <section class="kpis">
-    <div class="card"><p class="rotulo">Corte total SIN · 2027</p><div class="kpi-valor num destaque">${fmt0(sin27)} MWmed</div><div class="kpi-sub">2030: ${fmt0(anual("SIN",2030,"CORTE TOTAL"))} MWmed</div></div>
-    <div class="card"><p class="rotulo">Corte total Nordeste · 2027</p><div class="kpi-valor num destaque">${fmt0(ne27)} MWmed</div><div class="kpi-sub">2030: ${fmt0(anual("Nordeste",2030,"CORTE TOTAL"))} MWmed</div></div>
-    <div class="card"><p class="rotulo">Mês mais crítico</p><div class="kpi-valor">outubro 2027</div><div class="kpi-sub">SIN 4.477 MWmed · NE 3.665 MWmed</div></div>
-    <div class="card"><p class="rotulo">Pico do perfil horário · média 2026–2030</p><div class="kpi-valor num">10h</div><div class="kpi-sub">SIN 7.011 MW · NE 5.614 MW às 10h (médias dos perfis anuais)</div></div>
-  </section>
-  <section class="card"><h2>SIN em 2027: de onde vem o corte</h2>
-    <div class="barra-empilhada"><div style="width:${pctE}%;background:${AMBAR}"></div><div style="width:${pctC}%;background:${TEAL}"></div></div>
-    <div class="legenda">
-      <span><span class="quad" style="background:${AMBAR}"></span>Energético: <span class="num">${fmt0(energ)} MWmed (${fmt1(pctE)}%)</span></span>
-      <span><span class="quad" style="background:${TEAL}"></span>Confiabilidade: <span class="num">${fmt0(conf)} MWmed (${fmt1(pctC)}%)</span></span>
+  const pctNE=ne27/sin27*100;
+  document.getElementById("conteudo").innerHTML=`
+  <section id="visao-geral">
+    <div class="sec-head"><span class="kicker">Visão geral</span>
+      <h2>O corte em 2027, em quatro números</h2>
+      <p>Médias anuais do caso-exemplo PEN-2026, em MWmed (valor esperado, ponderado pelas probabilidades de cenário e de perfil de carga).</p></div>
+    <div class="grid kpis">
+      <div class="card kpi destaque"><p class="rotulo">Corte total · SIN · 2027</p>
+        <div class="valor num">${fmt0(sin27)} <small>MWmed</small></div>
+        <div class="detalhe">2030: ${fmt0(anual("SIN",2030,"CORTE TOTAL"))} MWmed — o corte cai ao longo do horizonte no caso-exemplo.</div></div>
+      <div class="card kpi destaque"><p class="rotulo">Corte total · Nordeste · 2027</p>
+        <div class="valor num">${fmt0(ne27)} <small>MWmed</small></div>
+        <div class="detalhe">${fmt1(pctNE)}% de todo o corte do SIN está no Nordeste.</div></div>
+      <div class="card kpi"><p class="rotulo">Mês mais crítico</p>
+        <div class="valor">out/2027</div>
+        <div class="detalhe">SIN <span class="num">4.477 MWmed</span> · Nordeste <span class="num">3.665 MWmed</span>. Setembro e outubro concentram o pico.</div></div>
+      <div class="card kpi"><p class="rotulo">Pico do perfil horário · 2027</p>
+        <div class="valor num">10h</div>
+        <div class="detalhe">Corte médio de <span class="num">7.551 MW</span> no SIN às 10h — o problema é diurno, com sol e vento gerando juntos.</div></div>
+    </div>
+
+    <div class="grid cols2" style="margin-top:16px">
+      <div class="card"><h3>Corte total mensal — SIN × Nordeste</h3>
+        <p class="sub">MWmed, maio/2026 a dezembro/2030. O Nordeste acompanha quase toda a curva do SIN.</p>
+        <div class="chart-box tall"><canvas id="ch-mensal"></canvas></div></div>
+      <div class="card"><h3>De onde vem o corte do SIN em 2027</h3>
+        <p class="sub">Energético × confiabilidade, média anual.</p>
+        <div class="barra"><div style="width:${pctE}%;background:${AMBER}"></div><div style="width:${pctC}%;background:${TEAL}"></div></div>
+        <div class="legenda">
+          <span><span class="quad" style="background:${AMBER}"></span>Energético<br><strong class="num" style="color:var(--text)">${fmt0(energ)} MWmed (${fmt1(pctE)}%)</strong></span>
+          <span><span class="quad" style="background:${TEAL}"></span>Confiabilidade<br><strong class="num" style="color:var(--text)">${fmt0(conf)} MWmed (${fmt1(pctC)}%)</strong></span>
+        </div>
+        <p class="nota">Leitura: no caso-exemplo, o corte é predominantemente <strong style="color:var(--text)">energético</strong> — sobra geração no sistema inteiro. Transmissão nova, sozinha, não resolve a maior parte.</p>
+        <h3 style="margin-top:22px">Corte total médio anual — SIN</h3>
+        <p class="sub">MWmed. 2026 é parcial (maio a dezembro).</p>
+        <div class="chart-box" style="height:190px"><canvas id="ch-anual"></canvas></div>
+      </div>
+    </div>
+
+    <div class="insights" style="margin-top:16px">
+      <div class="card insight"><div class="icone" style="background:var(--amber-soft)">☀️</div>
+        <h3>O corte é diurno</h3><p>O perfil horário concentra o corte entre o fim da manhã e o início da tarde, com pico às 10h em 2027 — geração solar e eólica altas com carga ainda moderada.</p></div>
+      <div class="card insight"><div class="icone" style="background:var(--teal-soft)">🧭</div>
+        <h3>O Nordeste concentra</h3><p>${fmt1(pctNE)}% do corte do SIN em 2027 está no Nordeste, onde a oferta renovável cresce mais rápido que a carga e o escoamento.</p></div>
+      <div class="card insight"><div class="icone" style="background:rgba(96,165,250,.14)">📉</div>
+        <h3>Tendência de queda no caso</h3><p>De ${fmt0(sin27)} MWmed em 2027 para ${fmt0(anual("SIN",2030,"CORTE TOTAL"))} MWmed em 2030 no SIN — premissas do caso-exemplo, não previsão oficial.</p></div>
     </div>
   </section>
-  <section class="card"><h2>Corte total mensal — SIN × Nordeste (MWmed)</h2>
-    <div class="grafico" ${attrGrafico([{nome:"SIN",cor:AMBAR,pontos:serieSin},{nome:"Nordeste",cor:TEAL,pontos:serieNe}],{altura:256,tipo:"linha",passoRotulo:6})}></div>
+
+  <section id="explorar">
+    <div class="sec-head"><span class="kicker">Explorar</span>
+      <h2>Explore por subsistema, variável e ano</h2>
+      <p>Dados pré-processados do caso-base PEN-2026. Troque os filtros e os gráficos e a tabela acompanham.</p></div>
+    <div class="card">
+      <div class="controles">
+        <div class="campo"><label>Subsistema</label><div class="chips" id="chips-sub">
+          ${SUBS.map(s=>`<button data-sub="${s}" aria-pressed="${estado.sub===s}">${s}</button>`).join("")}</div></div>
+        <div class="campo"><label for="f-variavel">Variável</label>
+          <select id="f-variavel">${VARIAVEIS.map(v=>`<option ${v===estado.variavel?"selected":""}>${v}</option>`).join("")}</select></div>
+        <div class="campo"><label for="f-ano">Ano (mensal)</label>
+          <select id="f-ano">${["Todos",...ANOS].map(a=>`<option ${String(a)===String(estado.anoMensal)?"selected":""}>${a}</option>`).join("")}</select></div>
+        <div class="campo"><label for="f-perfil">Ano (perfil horário)</label>
+          <select id="f-perfil">${ANOS.map(a=>`<option ${a===estado.anoPerfil?"selected":""}>${a}</option>`).join("")}</select></div>
+      </div>
+      <div class="grid cols2b">
+        <div><h3 id="titulo-mensal"></h3><p class="sub">Média mensal em MWmed.</p>
+          <div class="chart-box"><canvas id="ch-explorar-mensal"></canvas></div></div>
+        <div><h3 id="titulo-horario"></h3><p class="sub">Perfil horário médio em MW.</p>
+          <div class="chart-box"><canvas id="ch-explorar-horario"></canvas></div></div>
+      </div>
+      <h3 style="margin-top:24px" id="titulo-top"></h3>
+      <div class="tabela-wrap"><table><thead><tr><th>#</th><th>Mês</th><th class="dir">MWmed</th></tr></thead>
+      <tbody id="tbody-top"></tbody></table></div>
+    </div>
+
+    <div class="card" style="margin-top:16px"><h3>Corte total médio anual por subsistema</h3>
+      <p class="sub">MWmed. *2026 parcial: média de maio a dezembro.</p>
+      <div class="tabela-wrap"><table><thead><tr><th>Subsistema</th>${ANOS.map(a=>`<th class="dir">${a}${a===2026?"*":""}</th>`).join("")}</tr></thead>
+      <tbody>${SUBS.map(s=>`<tr><td style="font-weight:600">${s}</td>${ANOS.map(a=>`<td class="dir num">${fmt0(anual(s,a,"CORTE TOTAL"))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    </div>
   </section>
-  <section class="card"><h2>Corte total médio anual — SIN (MWmed)</h2>
-    <div class="grafico" ${attrGrafico([{nome:"Corte total",cor:AMBAR,pontos:anualSin}],{altura:208,tipo:"barra",opacidades:[0.45,1,1,1,1]})}></div>
-    <p class="nota">2026 é parcial (maio a dezembro) — barra mais clara.</p>
+
+  <section id="cenarios">
+    <div class="sec-head"><span class="kicker">Cenários de sensibilidade</span>
+      <h2>Dois experimentos rodados no motor oficial</h2>
+      <p>Cada cenário altera uma única entrada do caso-base, em todos os 56 períodos, com os demais arquivos verificados por SHA-256. Esta página é somente leitura: quem calcula é o motor do ONS, fora do navegador.</p></div>
+    <div class="grid" id="lista-cenarios"></div>
   </section>
-  <section class="card">
-    <div class="cabecalho-card"><h2>Cenários rodados no motor</h2>
-    <button class="btn btn-outline" data-ir="Simulações">Ver em Simulações</button></div>
-    ${itens}
+
+  <section id="metodologia">
+    <div class="sec-head"><span class="kicker">Metodologia</span>
+      <h2>Como o simulador decide o corte</h2>
+      <p>Resumo do balanço de demanda. O mapa mental completo, glossário e exemplos numéricos estão em <a href="https://github.com/fernandojose01/curtailment-ons/blob/main/docs/metodologia.md" target="_blank" rel="noopener">docs/metodologia.md</a>.</p></div>
+    <div class="passos">
+      ${[
+        ["Balanço energético do SIN","A demanda é atendida em ordem: MMGD, PCH e PCT primeiro; depois UHE mínima e UTE inflexível; EOL e UFV ocupam o espaço restante. Se sobra geração, o corte é rateado proporcionalmente entre EOL e UFV. Sobra residual vira CORTE DIST (diagnóstico nesta versão)."],
+        ["Limites de escoamento","Para o Nordeste (limite NE) e Norte + Nordeste (limite NNE), o destino possível é carga local + limite de exportação. O excesso vira corte por confiabilidade, em cascata: primeiro o Nordeste pelo limite NE; o adicional do NNE é cortado preferencialmente no Norte."],
+        ["Categorização sem dupla contagem","Se o corte energético já cobre o exigido pelo limite de escoamento, não há corte adicional de confiabilidade. Só o adicional além do energético é classificado como confiabilidade — cada MW cortado conta uma única vez."],
+        ["Fechamento e probabilidade","Se faltar energia após o corte renovável, entram UHE e UTE adicionais; o residual é déficit. Cada mês combina cenários de geração e perfis de carga com probabilidades próprias — o MWmed é um valor esperado, não um cenário único."]
+      ].map((p,i)=>`<div class="card passo"><span class="n">${i+1}</span><div><h3>${p[0]}</h3><p>${p[1]}</p></div></div>`).join("")}
+    </div>
+    <div class="card" style="margin-top:16px"><h3>Frases para lembrar</h3>
+      <div class="frases" style="margin-top:14px">
+        <div class="frase"><strong>Energético = sobra no SIN.</strong><span>O corte acontece quando sobra geração no sistema inteiro, mesmo com UHE/UTE no mínimo.</span></div>
+        <div class="frase"><strong>Confiabilidade = gargalo de escoamento.</strong><span>O SIN pode estar equilibrado, mas a região gera mais do que consegue consumir e exportar.</span></div>
+        <div class="frase"><strong>Destino possível = carga + exportação.</strong><span>É o teto de geração que uma região consegue acomodar numa hora.</span></div>
+      </div>
+      <p class="nota"><strong style="color:var(--text)">Limitações:</strong> sensibilidade sobre um caso-exemplo, não previsão oficial. O modelo rateia o corte apenas entre EOL/UFV centralizadas e não representa todas as restrições internas, indisponibilidades, rampas nem unit commitment detalhado — tende a subestimar o curtailment real. Leia como tendência de cenário.</p>
+    </div>
+  </section>
+
+  <section id="dados">
+    <div class="sec-head"><span class="kicker">Dados e reprodução</span>
+      <h2>Tudo aberto, para conferir e reproduzir</h2></div>
+    <div class="grid cols2b">
+      <div class="card"><h3>Explorar os resultados</h3>
+        <p class="sub">A página é estática e lê <span class="num">data/interface-data.json</span> (resultados PEN-2026 pré-processados em MWmed).</p>
+        <p class="small dim" style="margin:0">Localmente: <span class="num">python3 -m http.server 8000</span> na pasta do repositório e abra <span class="num">http://localhost:8000</span>.</p></div>
+      <div class="card"><h3>Reproduzir as simulações</h3>
+        <p class="sub">O motor não é redistribuído aqui. Clone o repositório oficial do ONS e siga as instruções dele.</p>
+        <p class="small dim" style="margin:0"><span class="num">git clone https://github.com/ONSBR/dash_curtailment</span><br>Com as saídas do motor, <span class="num">scripts/agregar.py</span> mostra a agregação em MWmed.</p></div>
+    </div>
   </section>`;
+
+  /* gráficos da visão geral */
+  const serieSin=mensalSerie("SIN","CORTE TOTAL","Todos"),serieNe=mensalSerie("Nordeste","CORTE TOTAL","Todos");
+  desenhar("ch-mensal",{type:"line",data:{
+    labels:serieSin.map(r=>MESES_CURTOS[r.mes-1]+"/"+String(r.ano).slice(2)),
+    datasets:[
+      {label:"SIN",data:serieSin.map(r=>r.mwmed),borderColor:AMBER,backgroundColor:"rgba(245,158,11,.16)",fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,borderWidth:2.5},
+      {label:"Nordeste",data:serieNe.map(r=>r.mwmed),borderColor:TEAL,backgroundColor:"rgba(45,212,191,.10)",fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,borderWidth:2.5}
+    ]},options:opcoesBase("MWmed")});
+  desenhar("ch-anual",{type:"bar",data:{labels:ANOS.map(String),
+    datasets:[{label:"Corte total SIN",data:ANOS.map(a=>anual("SIN",a,"CORTE TOTAL")),
+      backgroundColor:ANOS.map(a=>a===2026?"rgba(245,158,11,.35)":"rgba(245,158,11,.85)"),borderRadius:7,maxBarThickness:52}]},
+    options:{...opcoesBase("MWmed"),plugins:{...opcoesBase("MWmed").plugins,legend:{display:false}}}});
+
+  renderCenarios();
+  ligarExplorar();
+  atualizarExplorar();
 }
-/* ---------- Explorar ---------- */
-function explorar(){
-  const cor=corVariavel(estado.variavel);
-  const mensal=mensalSerie(estado.sub,estado.variavel,estado.anoMensal);
-  const horario=horarioSerie(estado.sub,estado.variavel,estado.anoPerfil);
-  const top8=D.mensal.filter(r=>r.subsistema===estado.sub&&r.variavel===estado.variavel)
-    .sort((a,b)=>b.mwmed-a.mwmed).slice(0,8);
-  const chips=SUBS.map(s=>`<button data-sub="${s}" aria-pressed="${estado.sub===s}">${s}</button>`).join("");
-  const optsVar=VARIAVEIS.map(v=>`<option ${v===estado.variavel?"selected":""}>${v}</option>`).join("");
-  const optsAno=["Todos",...ANOS].map(a=>`<option ${String(a)===String(estado.anoMensal)?"selected":""}>${a}</option>`).join("");
-  const optsPerfil=ANOS.map(a=>`<option ${a===estado.anoPerfil?"selected":""}>${a}</option>`).join("");
-  return `
-  <section class="card"><div class="filtros">
-    <div class="largo"><span class="rotulo" style="display:block;margin-bottom:6px">Subsistema</span><div class="chips">${chips}</div></div>
-    <label class="campo"><span>Variável</span><select id="f-variavel">${optsVar}</select></label>
-    <label class="campo"><span>Ano (mensal)</span><select id="f-ano">${optsAno}</select></label>
-  </div></section>
-  <section class="card"><h2>${esc(estado.variavel)} — ${esc(estado.sub)} (MWmed)</h2>
-    <div class="grafico" ${attrGrafico([{nome:estado.variavel,cor,pontos:mensal}],{altura:256,tipo:"barra",passoRotulo:estado.anoMensal==="Todos"?6:1})}></div>
-  </section>
-  <section class="card">
-    <div class="cabecalho-card"><h2>Perfil horário médio — ${esc(estado.sub)} (MW)</h2>
-    <label class="campo" style="width:128px"><span>Ano (perfil)</span><select id="f-perfil">${optsPerfil}</select></label></div>
-    <div class="grafico" ${attrGrafico([{nome:estado.variavel,cor,pontos:horario}],{altura:224,tipo:"area",unidade:"MW",passoRotulo:3})}></div>
-  </section>
-  <section class="card"><h2>Meses com maior ${esc(estado.variavel.toLowerCase())} — ${esc(estado.sub)}</h2>
-    <div class="tabela-wrap"><table><thead><tr><th>Mês</th><th class="dir">MWmed</th></tr></thead>
-    <tbody>${top8.map(r=>`<tr><td>${MESES[r.mes-1]} de ${r.ano}</td><td class="dir num" style="font-weight:500">${fmt0(r.mwmed)}</td></tr>`).join("")}</tbody></table></div>
-  </section>`;
-}
-/* ---------- Comparar ---------- */
-function comparar(){
-  const cor=corVariavel(estado.varComparar);
-  const pontos=SUBS.map(s=>({rotulo:s,titulo:s,valor:anual(s,estado.anoComparar,estado.varComparar)}));
-  const optsVar=VARIAVEIS.map(v=>`<option ${v===estado.varComparar?"selected":""}>${v}</option>`).join("");
-  const optsAno=ANOS.map(a=>`<option ${a===estado.anoComparar?"selected":""}>${a}</option>`).join("");
-  const linhas=SUBS.map(s=>`<tr><td style="font-weight:500">${s}</td>${ANOS.map(a=>`<td class="dir num">${fmt0(anual(s,a,estado.varComparar))}</td>`).join("")}</tr>`).join("");
-  return `
-  <section class="card"><div class="filtros" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-    <label class="campo"><span>Variável</span><select id="c-variavel">${optsVar}</select></label>
-    <label class="campo"><span>Ano do gráfico</span><select id="c-ano">${optsAno}</select></label>
-  </div></section>
-  <section class="card"><h2>${esc(estado.varComparar)} em ${estado.anoComparar} por subsistema (MWmed)</h2>
-    <div class="grafico" ${attrGrafico([{nome:estado.varComparar,cor,pontos}],{altura:240,tipo:"barra"})}></div>
-    ${estado.anoComparar===2026?'<p class="nota">2026 é parcial (maio a dezembro).</p>':""}
-  </section>
-  <section class="card"><h2>${esc(estado.varComparar)} — média anual por subsistema (MWmed)</h2>
-    <div class="tabela-wrap"><table><thead><tr><th>Subsistema</th>${ANOS.map(a=>`<th class="dir">${a}${a===2026?"*":""}</th>`).join("")}</tr></thead>
-    <tbody>${linhas}</tbody></table></div>
-    <p class="nota">*2026 parcial: média de maio a dezembro.</p>
-  </section>`;
-}
-/* ---------- Metodologia ---------- */
-function metodologia(){
-  const frases=[
-    ["Energético = sobra no SIN.","O corte acontece quando sobra geração no sistema inteiro, mesmo com UHE/UTE no mínimo."],
-    ["Confiabilidade = gargalo de escoamento.","O SIN pode estar equilibrado, mas a região gera mais do que consegue consumir e exportar."],
-    ["Destino possível regional = carga local + limite de exportação.","É o teto de geração que uma região consegue acomodar numa hora."],
-    ["Frequência = sinal do desbalanço geração-carga.","Geração maior que a carga tende a elevar a frequência; menor, a reduzir."],
-    ["Ângulo δ = transferência de potência e sincronismo.","P ≈ (Vs·Vr/X)·sen(δ): liga transferência entre áreas, estabilidade angular e sincronismo."]
-  ];
-  const blocos=[
-    ["Conceitos base",false,["Carga ≈ demanda do sistema na hora — não é demanda contratada Grupo A.","Balanço regional: geração + importação = carga + perdas + exportação.","Frequência sobe com sobra de geração e cai com falta."]],
-    ["Bloco 1 · Energético",false,["Ordem de atendimento: MMGD, PCH e PCT; depois UHE mínima e UTE inflexível; EOL e UFV ocupam o espaço restante.","Sobra no SIN inteiro vira corte proporcional entre EOL e UFV.","CORTE DIST: sobra após cortar toda EOL/UFV — diagnóstico nesta versão."]],
-    ["Bloco 2 · Confiabilidade",false,["Limite NE: teto de exportação do Nordeste para os demais subsistemas.","Limite NNE: teto de Norte + Nordeste para o SE/CO.","Cascata: primeiro o corte do limite NE no Nordeste; o adicional do NNE, preferencialmente no Norte; só depois no Nordeste, se necessário."]],
-    ["Bloco 3 · Categorização",true,["Classificar cada parcela uma única vez: energético ou confiabilidade, sem contar duas vezes.","Bloco ainda em estudo com Fernando."]],
-    ["Bloco 4 · Fechamento do balanço",true,["UHE adicional entra primeiro, UTE adicional depois.","Déficit e CORTE DIST fecham o balanço quando falta ou sobra geração não cortável.","Bloco ainda em estudo com Fernando."]],
-    ["Bloco 5 · Probabilidade",true,["Perfis de carga e cenários de geração ponderados por probabilidade.","MWmed é valor esperado; curvas de permanência ordenam o corte do maior para o menor.","Limitações do modelo: só EOL/UFV centralizadas rateiam o corte; resultado é tendência de cenário, não previsão exata.","Bloco ainda em estudo com Fernando."]]
-  ];
-  return `
-  <section class="card"><h2>Frases para lembrar</h2>
-    ${frases.map(f=>`<p style="margin:10px 0"><span class="frase">${esc(f[0])}</span><br><span class="sm dim">${esc(f[1])}</span></p>`).join("")}
-  </section>
-  <div class="grade-metodologia">
-    ${blocos.map(b=>`<section class="card"><h2>${esc(b[0])} ${b[1]?'<span class="selo selo-outline">em estudo</span>':""}</h2>
-      <ul class="compacta">${b[2].map(i=>`<li>${esc(i)}</li>`).join("")}</ul></section>`).join("")}
-  </div>
-  <section class="card"><h2>Exemplos trabalhados no estudo</h2>
-    <p class="sm"><strong>Energético.</strong> <span class="dim">Demanda SIN <span class="num">80.000 MW</span>; MMGD+PCH+PCT <span class="num">10.000</span>; UHE mínima + UTE inflexível <span class="num">35.000</span>; EOL <span class="num">30.000</span>; UFV <span class="num">15.000</span>. Geração total <span class="num">90.000 MW</span>, sobra de <span class="num">10.000 MW</span>. Corte proporcional: EOL <span class="num">6.667 MW</span> e UFV <span class="num">3.333 MW</span>. Final: EOL <span class="num">23.333</span>, UFV <span class="num">11.667</span>, total <span class="num">80.000 MW</span>.</span></p>
-    <p class="sm"><strong>Caso-limite CORTE DIST.</strong> <span class="dim">Demanda <span class="num">40.000 MW</span>; geração mínima/não cortável <span class="num">45.000</span>; EOL+UFV <span class="num">10.000</span>. Sobra de <span class="num">15.000 MW</span>, mas só <span class="num">10.000</span> são cortáveis — os <span class="num">5.000 MW</span> restantes viram CORTE DIST.</span></p>
-    <p class="sm"><strong>Confiabilidade NE/NNE.</strong> <span class="dim">NE: carga <span class="num">15.000 MW</span>, geração <span class="num">25.000</span>, limite NE <span class="num">6.000</span> → destino possível <span class="num">21.000</span>, corte de <span class="num">4.000 MW</span>. Norte+Nordeste: carga <span class="num">25.000</span>, geração <span class="num">43.000</span>, limite NNE <span class="num">12.000</span> → destino <span class="num">37.000</span>, excesso de <span class="num">6.000 MW</span>. Cascata: <span class="num">4.000</span> no NE + <span class="num">2.000</span> no Norte. Final: NE gera <span class="num">21.000</span>, Norte <span class="num">16.000</span>, exportação NNE de <span class="num">12.000 MW</span>, no limite.</span></p>
-  </section>
-  <section class="card"><h2>Como o MWmed é calculado</h2>
-    <p class="sm dim">MWmed mensal = soma(probabilidade do cenário × probabilidade do perfil de carga × valor) / 24 por mês. O valor anual é a média dos meses do ano; 2026 é parcial (maio a dezembro).</p>
-    <p class="sm dim">Fonte dos dados: ONSBR/dash_curtailment exemplo PEN-2026 executado localmente em 2026-12-06.</p>
-  </section>`;
-}
-/* ---------- Simulações (vitrine estática) ---------- */
+
 function tabelaComparacao(dados,sub,recorte){
   const vars=["CORTE TOTAL","CORTE ENERGETICO","CORTE CONFIABILIDADE","CORTE EOL","CORTE UFV"];
   const comp=recorte==="2027"?dados.comparacoes[sub]["2027"]:dados.mensal_outubro_2027[sub];
-  const linhas=vars.filter(v=>comp[v]).map(v=>{const x=comp[v];
-    const cls=x.delta>0?"delta-pos":x.delta<0?"delta-neg":"";
-    return `<tr><td>${v}</td><td class="dir num">${fmt0(x.base)}</td><td class="dir num" style="font-weight:600">${fmt0(x.cenario)}</td><td class="dir num ${cls}">${fmtDelta(x.delta)}</td><td class="dir num dim">${fmtPct(x.delta_pct)}</td></tr>`;}).join("");
-  return `<div class="tabela-wrap"><table><thead><tr><th>Variável</th><th class="dir">Caso-base</th><th class="dir">Cenário</th><th class="dir">Δ</th><th class="dir">Δ%</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
-}
-function tabelaAnualCenario(dados,sub){
-  const linhas=ANOS.map(a=>{const x=dados.anual_corte_total[sub][String(a)];
-    const cls=x.delta>0?"delta-pos":x.delta<0?"delta-neg":"";
-    return `<tr><td>${a}${a===2026?"*":""}</td><td class="dir num">${fmt0(x.base)}</td><td class="dir num" style="font-weight:600">${fmt0(x.cenario)}</td><td class="dir num ${cls}">${fmtDelta(x.delta)}</td><td class="dir num dim">${fmtPct(x.delta_pct)}</td></tr>`;}).join("");
-  return `<p class="subtitulo">${esc(sub)}</p><div class="tabela-wrap"><table><thead><tr><th>Ano</th><th class="dir">Caso-base</th><th class="dir">Cenário</th><th class="dir">Δ</th><th class="dir">Δ%</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+  return `<div class="tabela-wrap"><table><thead><tr><th>Variável</th><th class="dir">Caso-base</th><th class="dir">Cenário</th><th class="dir">Δ</th><th class="dir">Δ%</th></tr></thead>
+  <tbody>${vars.filter(v=>comp[v]).map(v=>{const x=comp[v];const cls=x.delta>0?"pos":x.delta<0?"neg":"";
+    return `<tr><td>${v}</td><td class="dir num">${fmt0(x.base)}</td><td class="dir num" style="font-weight:700">${fmt0(x.cenario)}</td><td class="dir num ${cls}">${fmtDelta(x.delta)}</td><td class="dir num dim">${fmtPct(x.delta_pct)}</td></tr>`;}).join("")}</tbody></table></div>`;
 }
 function cardCenario(c){
-  const d=c.dados;
-  const picos=["SIN","Nordeste"].flatMap(sub=>[["2027","2027"],["2026-05_2030-12","mai/2026–dez/2030"]].map(([rec,rot])=>{
-    const x=d.perfil_horario[sub][rec]["CORTE TOTAL"];
-    const cls=x.delta_mw>0?"delta-pos":x.delta_mw<0?"delta-neg":"";
-    return `<li>${sub} · ${rot}: <span class="num">${fmt0(x.base.mw)} MW às ${x.base.hora}h → ${fmt0(x.cenario.mw)} MW às ${x.cenario.hora}h</span> (<span class="num ${cls}">${fmtDelta(x.delta_mw)} MW · ${fmtPct(x.delta_pct)}</span>)</li>`;
-  })).join("");
-  return `<section class="card">
-    <div class="cabecalho-card">
-      <div><div style="font-weight:600;font-size:16px">${esc(c.nome)}</div>
-      <div class="sm dim">Nordeste · foco em outubro de 2027</div></div>
-      <div class="badges"><span class="selo ${c.status==="Pronto para rodar"?"selo-teal":"selo-outline"}">${esc(c.status)}</span><span class="selo selo-teal">Concluído</span></div>
+  const ne=c.dados.comparacoes["Nordeste"]["2027"]["CORTE TOTAL"];
+  const sin=c.dados.comparacoes["SIN"]["2027"]["CORTE TOTAL"];
+  const cls=ne.delta_pct>0?"pos":"neg";
+  return `<article class="card">
+    <div class="cenario-head">
+      <div><span class="selo ${c.selo}">${esc(c.rotulo)}</span>
+        <h3 style="font-size:20px;margin-top:10px">${esc(c.titulo)}</h3>
+        <p class="sub" style="max-width:640px">${esc(c.descricao)}</p></div>
+      <div style="text-align:right">
+        <div class="big-delta num ${cls}">${fmtPct(ne.delta_pct)}</div>
+        <div class="small dim">corte total do Nordeste em 2027<br><span class="num">${fmt0(ne.base)} → ${fmt0(ne.cenario)} MWmed</span></div>
+      </div>
     </div>
-    <div class="num sm" style="margin-top:8px">${esc(c.deltas)}</div>
-    <p class="sm dim" style="margin:6px 0 0">${esc(c.nota)}</p>
-    <div class="resultado">
-      <div style="font-weight:600">Resultado — caso-base × cenário (MWmed)</div>
-      <div class="small dim">Concluído em ${esc(c.concluido)}.</div>
-      ${["SIN","Nordeste"].map(sub=>`
-        <p class="subtitulo">${sub} · Ano foco 2027 · média anual</p>${tabelaComparacao(d,sub,"2027")}
-        <p class="subtitulo">${sub} · Mês foco · outubro de 2027</p>${tabelaComparacao(d,sub,"2027-10")}`).join("")}
-      <p class="subtitulo">Corte total médio anual — 2026 a 2030 (MWmed)</p>
-      ${tabelaAnualCenario(d,"SIN")}${tabelaAnualCenario(d,"Nordeste")}
-      <p class="nota">*2026 parcial: média de maio a dezembro.</p>
-      <p class="subtitulo">Pico do perfil horário médio do corte total (MW)</p>
-      <ul class="compacta">${picos}</ul>
+    <p class="small" style="margin:6px 0 16px"><strong>Leitura:</strong> <span class="dim">${esc(c.leitura)}</span>
+      <span class="dim">No SIN, 2027: <span class="num">${fmt0(sin.base)} → ${fmt0(sin.cenario)} MWmed (${fmtPct(sin.delta_pct)})</span>. Concluído em ${esc(c.concluido)}.</span></p>
+    <div class="grid cols2b">
+      <div><h3>Nordeste · média de 2027 (MWmed)</h3>${tabelaComparacao(c.dados,"Nordeste","2027")}</div>
+      <div><h3>Nordeste · outubro/2027 (MWmed)</h3>${tabelaComparacao(c.dados,"Nordeste","2027-10")}</div>
     </div>
-  </section>`;
+    <p class="nota">Resumo completo e dados: <a href="${c.linkResumo}" target="_blank" rel="noopener">resumo do cenário</a> · <a href="${c.linkDados}" target="_blank" rel="noopener">comparativo.json</a></p>
+  </article>`;
 }
-function simulacoes(){
-  return `
-  <section class="card sm">Estes são os cenários já rodados no <strong>motor ONS</strong> sobre o caso-base PEN-2026, com a comparação caso-base × cenário de cada um. Esta página pública é somente leitura: ela <strong>não recalcula o modelo no navegador</strong> — quem calcula é o motor ONS, executado fora da página. Novos cenários são montados e rodados na interface de estudo, e os resultados publicados aqui depois de concluídos.</section>
-  <h2 style="font-size:16px;font-weight:600;margin:0">Cenários salvos</h2>
-  ${CENARIOS.map(cardCenario).join("")}`;
+function renderCenarios(){
+  const lista=[
+    {titulo:"MMGD do Nordeste +20%",rotulo:"MMGD +20,0% · Nordeste",selo:"selo-amber",concluido:"06/12/2026",
+     descricao:"Micro e minigeração distribuída do Nordeste multiplicada por 1,20 em todos os 56 períodos. Carga, EOL, UFV e limites inalterados.",
+     leitura:"Mais MMGD ocupa o espaço diurno e empurra o corte para cima, majoritariamente energético — mas a confiabilidade também sobe cerca de 21% em 2027, porque a geração adicional regional pressiona os limites de escoamento nas horas críticas.",
+     linkResumo:"https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/mmgd-nordeste-20/resumo.md",
+     linkDados:"https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/mmgd-nordeste-20/comparativo.json",
+     dados:CEN.mmgd},
+    {titulo:"Carga do Nordeste +10%",rotulo:"Carga +10,0% · Nordeste",selo:"selo-teal",concluido:"07/12/2026",
+     descricao:"Carga do Nordeste multiplicada por 1,10 em todos os 56 períodos. MMGD, EOL, UFV e limites inalterados.",
+     leitura:"Mais carga local absorve parte da sobra regional: a queda do corte vem toda da confiabilidade (−49,5% no Nordeste em 2027), enquanto o corte energético fica praticamente igual.",
+     linkResumo:"https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/carga-nordeste-mais-10/resumo.md",
+     linkDados:"https://github.com/fernandojose01/curtailment-ons/blob/main/cenarios/carga-nordeste-mais-10/comparativo.json",
+     dados:CEN.carga}
+  ];
+  document.getElementById("lista-cenarios").innerHTML=lista.map(cardCenario).join("");
 }
-/* ---------- navegação e carga ---------- */
-function render(){
-  document.getElementById("nav").innerHTML=ABAS.map(a=>`<button data-aba="${a}" aria-pressed="${aba===a}">${a}</button>`).join("");
-  const conteudo=document.getElementById("conteudo");
-  conteudo.innerHTML=aba==="Visão geral"?visaoGeral():aba==="Explorar"?explorar():aba==="Comparar"?comparar():aba==="Metodologia"?metodologia():simulacoes();
-  desenharGraficos();
-  document.querySelectorAll("[data-aba]").forEach(b=>b.addEventListener("click",()=>{aba=b.dataset.aba;render();window.scrollTo({top:0});}));
-  document.querySelectorAll("[data-ir]").forEach(b=>b.addEventListener("click",()=>{aba=b.dataset.ir;render();window.scrollTo({top:0});}));
-  document.querySelectorAll("[data-sub]").forEach(b=>b.addEventListener("click",()=>{estado.sub=b.dataset.sub;render();}));
-  const ligar=(id,fn)=>{const el=document.getElementById(id);if(el)el.addEventListener("change",e=>{fn(e.target.value);render();});};
+
+function atualizarExplorar(){
+  const cor=estado.variavel.startsWith("CORTE")?AMBER:BLUE;
+  const mensal=mensalSerie(estado.sub,estado.variavel,estado.anoMensal);
+  const horario=horarioSerie(estado.sub,estado.variavel,estado.anoPerfil);
+  document.getElementById("titulo-mensal").textContent=`${estado.variavel} — ${estado.sub}`;
+  document.getElementById("titulo-horario").textContent=`Perfil horário — ${estado.sub} · ${estado.anoPerfil}`;
+  document.getElementById("titulo-top").textContent=`Meses com maior ${estado.variavel.toLowerCase()} — ${estado.sub}`;
+  desenhar("ch-explorar-mensal",{type:"bar",data:{
+    labels:mensal.map(r=>estado.anoMensal==="Todos"?MESES_CURTOS[r.mes-1]+"/"+String(r.ano).slice(2):MESES_CURTOS[r.mes-1]),
+    datasets:[{label:estado.variavel,data:mensal.map(r=>r.mwmed),backgroundColor:cor+"cc",borderRadius:5,maxBarThickness:34}]},
+    options:{...opcoesBase("MWmed"),plugins:{...opcoesBase("MWmed").plugins,legend:{display:false}}}});
+  desenhar("ch-explorar-horario",{type:"line",data:{
+    labels:horario.map(r=>r.hora+"h"),
+    datasets:[{label:estado.variavel,data:horario.map(r=>r.mw),borderColor:cor,backgroundColor:cor+"2e",fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,borderWidth:2.5}]},
+    options:{...opcoesBase("MW"),plugins:{...opcoesBase("MW").plugins,legend:{display:false}}}});
+  const top8=D.mensal.filter(r=>r.subsistema===estado.sub&&r.variavel===estado.variavel)
+    .sort((a,b)=>b.mwmed-a.mwmed).slice(0,8);
+  document.getElementById("tbody-top").innerHTML=top8.map((r,i)=>
+    `<tr><td class="dim">${i+1}</td><td>${MESES[r.mes-1]} de ${r.ano}</td><td class="dir num" style="font-weight:600">${fmt0(r.mwmed)}</td></tr>`).join("");
+}
+function ligarExplorar(){
+  document.querySelectorAll("#chips-sub button").forEach(b=>b.addEventListener("click",()=>{
+    estado.sub=b.dataset.sub;
+    document.querySelectorAll("#chips-sub button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    atualizarExplorar();
+  }));
+  const ligar=(id,fn)=>document.getElementById(id).addEventListener("change",e=>{fn(e.target.value);atualizarExplorar();});
   ligar("f-variavel",v=>estado.variavel=v);
   ligar("f-ano",v=>estado.anoMensal=v==="Todos"?"Todos":Number(v));
   ligar("f-perfil",v=>estado.anoPerfil=Number(v));
-  ligar("c-variavel",v=>estado.varComparar=v);
-  ligar("c-ano",v=>estado.anoComparar=Number(v));
 }
+
 Promise.all([
-  fetch("data/interface-data.json").then(r=>r.json()),
-  fetch("cenarios/carga-nordeste-mais-10/comparativo.json").then(r=>r.json()),
-  fetch("cenarios/mmgd-nordeste-20/comparativo.json").then(r=>r.json())
-]).then(([dados,carga,mmgd])=>{
-  D=dados;
-  CENARIOS=[
-    {nome:"Carga_Variando_10%",deltas:"Carga +10,0%",status:"Rascunho",concluido:"07/12/2026",
-     nota:"Carga +10% somente no Nordeste (linhas CODSUBS 3 em carga.csv, todos os períodos); sensibilidade sobre PEN-2026, não previsão oficial.",dados:carga},
-    {nome:"MMGD_NORDESTE_20%",deltas:"MMGD +20,0%",status:"Pronto para rodar",concluido:"06/12/2026",
-     nota:"MMGD +20% somente no Nordeste; sensibilidade sobre PEN-2026, não previsão oficial.",dados:mmgd}
-  ];
-  render();
-}).catch(()=>{
-  document.getElementById("conteudo").innerHTML='<div class="card sm">Não foi possível ler os dados (data/interface-data.json). Sirva a pasta com um servidor HTTP local (python3 -m http.server) ou abra a versão publicada no GitHub Pages.</div>';
+  fetch("data/interface-data.json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json();}),
+  fetch("cenarios/mmgd-nordeste-20/comparativo.json").then(r=>r.json()),
+  fetch("cenarios/carga-nordeste-mais-10/comparativo.json").then(r=>r.json())
+]).then(([dados,mmgd,carga])=>{D=dados;CEN={mmgd,carga};pagina();})
+.catch(()=>{
+  document.getElementById("conteudo").innerHTML='<div class="card"><h3>Não foi possível ler os dados</h3><p class="dim" style="margin:0">Sirva a pasta com um servidor HTTP local (<span class="num">python3 -m http.server</span>) ou abra a versão publicada no GitHub Pages.</p></div>';
 });
 </script>
 </body>
